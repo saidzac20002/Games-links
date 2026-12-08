@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SVG Studio</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f5f5f2;color:#20241e;font:15px system-ui,sans-serif}button,input{font:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #88ad37;outline-offset:4px}.app{max-width:1200px;margin:auto;padding:40px 28px}header{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:36px}.brand{font-weight:750;font-size:22px;letter-spacing:-.8px}.brand span{color:#6a8d26}header p{margin:6px 0 0;color:#74796e;font-size:14px}.primary{background:#263b20;color:white;border:0;border-radius:10px;padding:13px 20px;font-weight:650}.layout{display:grid;grid-template-columns:260px 1fr;gap:22px}.panel{background:white;border:1px solid #e0e3da;border-radius:16px;overflow:hidden}.sidebar{padding:22px;min-height:560px}.eyebrow{font-size:11px;font-weight:750;letter-spacing:1.8px;color:#7e8577;text-transform:uppercase}.file-list{margin:20px -10px;display:grid;gap:6px;max-height:500px;overflow:auto}.file{display:block;text-align:left;width:100%;border:0;border-radius:8px;background:transparent;padding:12px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#4e5548}.file.active{background:#edf3e3;color:#355019;font-weight:650}.hint{color:#858a7e;line-height:1.7;font-size:13px}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid #e6e8e0}.title{font-size:14px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45vw}.controls{display:flex;gap:8px}.small,.download{border:1px solid #dfe3d7;border-radius:7px;background:white;padding:7px 10px;color:#4e5844;text-decoration:none;font-size:13px}.download[hidden]{display:none}.stage{height:460px;display:flex;align-items:center;justify-content:center;overflow:auto;background-color:#fafbf8;background-image:linear-gradient(45deg,#edf0e8 25%,transparent 25%),linear-gradient(-45deg,#edf0e8 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#edf0e8 75%),linear-gradient(-45deg,transparent 75%,#edf0e8 75%);background-size:24px 24px;background-position:0 0,0 12px,12px -12px,-12px 0}.stage.dark{background-color:#232820;background-image:none}.stage.drag{outline:3px dashed #739643;outline-offset:-10px}.empty{text-align:center;padding:30px}.icon{margin:0 auto 20px;width:64px;height:64px;display:grid;place-items:center;border:1px solid #d8dfce;border-radius:18px;background:#fff;color:#587834;font:700 22px monospace}.empty h1{font-size:24px;letter-spacing:-.7px;margin:0 0 10px}.empty p{color:#7c8473;line-height:1.7;margin:0 0 22px}.empty small{display:block;margin-top:16px;color:#949b8b}#preview{display:none;max-width:90%;max-height:90%;object-fit:contain;flex-shrink:0}.footer{padding:15px 22px;border-top:1px solid #e6e8e0;color:#838b79;font-size:12px;display:flex;justify-content:space-between;gap:15px}.note{margin-top:22px;font-size:12px;color:#858c7e;text-align:center}#status{min-height:20px;color:#a14032;margin:12px 0;font-size:13px}@media(max-width:700px){.app{padding:24px 16px}header{margin-bottom:24px}.layout{grid-template-columns:1fr}.sidebar{min-height:auto;padding:16px}.file-list{max-height:130px;margin:10px -5px}.sidebar .hint{display:none}.stage{height:380px}.toolbar{padding:14px;flex-wrap:wrap}.title{max-width:100%}.footer{padding:14px}.brand{font-size:20px}}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header><div><div class="brand"><span>◈</span> SVG Studio</div><p>Browse the SVGs in this folder.</p></div><button class="primary" data-choose>+ Add SVGs</button></header>
+    <input id="picker" type="file" accept=".svg,image/svg+xml" multiple hidden>
+    <div class="layout">
+      <aside class="panel sidebar"><div class="eyebrow">Your files <span id="count">/ 0</span></div><div id="files" class="file-list"></div><p class="hint" id="hint">Your SVG collection starts here.<br>Choose one or several files to get a closer look.</p></aside>
+      <section class="panel" aria-label="SVG preview">
+        <div class="toolbar"><span class="title" id="filename">Preview</span><div class="controls"><button class="small" id="background" aria-label="Toggle dark preview background" aria-pressed="false">◐ Background</button><a id="download" class="download" hidden>Download ↓</a></div></div>
+        <div class="stage" id="stage"><div class="empty" id="empty"><div class="icon" aria-hidden="true">&lt;/&gt;</div><h1>Give your SVG some space.</h1><p>Drop your files here, or choose an SVG<br>to see every detail.</p><button class="primary" data-choose>Choose SVG files</button><small>SVG files only · Multiple files welcome</small></div><img id="preview" alt=""></div>
+        <div class="footer"><span id="details">No file selected</span><span>Scales beautifully.</span></div>
+      </section>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p><p class="note">Your files stay on your device. Nothing is uploaded.</p>
+  </main>
+  <script src="svg-files.js"></script>
+  <script>
+    const picker=document.getElementById('picker'),list=document.getElementById('files'),stage=document.getElementById('stage'),preview=document.getElementById('preview'),empty=document.getElementById('empty'),download=document.getElementById('download'),status=document.getElementById('status');
+    let entries=[...(window.svgFolderFiles || [])],selected=-1,url=null,selectionVersion=0;
+    document.querySelectorAll('[data-choose]').forEach(button=>button.addEventListener('click',()=>picker.click()));
+    picker.addEventListener('change',()=>{addFiles(picker.files);picker.value=''});
+    function addFiles(files){
+      status.textContent='';let added=0,rejected=0;
+      for(const file of files){if(!/\.svg$/i.test(file.name)){rejected++;continue}if(entries.some(e=>e.name===file.name&&e.size===file.size&&e.lastModified===file.lastModified))continue;entries.push(file);added++}
+      if(rejected)status.textContent='Please choose SVG files. Other file types were skipped.';
+      document.getElementById('count').textContent='/ '+entries.length;document.getElementById('hint').hidden=entries.length>0;
+      if(added)select(entries.length-added);else renderList();
+    }
+    function renderList(){list.replaceChildren();entries.forEach((file,index)=>{const button=document.createElement('button');button.className='file'+(index===selected?' active':'');button.textContent=file.name;button.title=file.name;button.setAttribute('aria-pressed',String(index===selected));button.addEventListener('click',()=>select(index));list.append(button)})}
+    async function select(index){
+      selected=index;const version=++selectionVersion,file=entries[index];renderList();if(url)URL.revokeObjectURL(url);url=file.src ? encodeURI(file.src) : URL.createObjectURL(file);
+      preview.style.display='none';empty.hidden=true;download.hidden=true;document.getElementById('filename').textContent=file.name;document.getElementById('details').textContent='Loading…';
+      preview.onload=()=>{if(version!==selectionVersion)return;preview.style.display='block';document.getElementById('details').textContent=(file.size/1024).toLocaleString(undefined,{maximumFractionDigits:1})+' KB · '+preview.naturalWidth+' × '+preview.naturalHeight;download.href=url;download.download=file.name;download.hidden=false};
+      preview.onerror=()=>{if(version!==selectionVersion)return;document.getElementById('details').textContent='Preview unavailable';status.textContent='This SVG could not be displayed. Choose another file or check that it is a valid SVG.'};
+      preview.alt='Preview of '+file.name;preview.src=url;
+    }
+    document.getElementById('background').addEventListener('click',event=>{const dark=stage.classList.toggle('dark');event.currentTarget.setAttribute('aria-pressed',String(dark))});
+    let dragDepth=0;
+    stage.addEventListener('dragenter',event=>{event.preventDefault();dragDepth++;stage.classList.add('drag')});
+    stage.addEventListener('dragover',event=>event.preventDefault());
+    stage.addEventListener('dragleave',()=>{if(--dragDepth<=0){dragDepth=0;stage.classList.remove('drag')}});
+    stage.addEventListener('drop',event=>{event.preventDefault();dragDepth=0;stage.classList.remove('drag');addFiles(event.dataTransfer.files)});
+    window.addEventListener('dragover',event=>event.preventDefault());window.addEventListener('drop',event=>event.preventDefault());
+    document.getElementById('count').textContent='/ '+entries.length;
+    document.getElementById('hint').hidden=entries.length>0;
+    if(entries.length)select(0);
+    window.addEventListener('beforeunload',()=>{if(url)URL.revokeObjectURL(url)});
+  </script>
+</body>
+</html>
